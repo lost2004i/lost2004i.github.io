@@ -36,3 +36,6 @@ button:not(:disabled), select{cursor:pointer}button:not(:disabled):hover{filter:
 .compact{font-size:.875rem;padding:.4rem .55rem;min-height:40px}.finish .time-result{font-size:1.2rem}.finish .note{font-size:.875rem}.finish .primary{margin:.3rem 0}
 @media(max-width:390px){.name-entry button{padding:.45rem}.topline #counter{margin-left:0}.topline{align-items:center}}
 .profile a{color:var(--purple);text-underline-offset:.18em}
+.language-bar{display:flex;justify-content:flex-end;align-items:center;gap:.45rem;margin:-.35rem 0 .75rem;color:var(--soft);font-size:.875rem}
+.language-bar select{min-height:44px}
+.leaderboard h3 span.rank-heading{color:inherit;font-size:inherit}

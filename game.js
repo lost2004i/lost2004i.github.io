@@ -1,6 +1,13 @@
+import {getLanguage,setLanguage,tr,localize} from "./language.js?v=lang1";
 import {TOTAL,LEVELS,newRound} from "./round.js";
 "use strict";
 const $=id=>document.getElementById(id);
+const dynamicTexts=new Map();
+function out(id,key="",values={}){
+  const element=$(id), render=()=>tr(key,typeof values==="function"?values():values);
+  dynamicTexts.set(element,render);element.textContent=render();
+}
+function errorKey(error){return error?.message==="Failed to fetch"?"Die Rangliste ist gerade nicht erreichbar.":error.message;}
 const SIZE=256;
 const progress=$("progress"), pads=$("pads"), feedback=$("feedback");
 let round=[], log=[], index=0, score=0, phase="menu";
@@ -9,7 +16,7 @@ let ink=COLORS[0][1];
 for(const [name,color] of COLORS){
   const button=document.createElement("button");
   button.type="button";button.className="swatch";button.style.setProperty("--ink",color);
-  button.setAttribute("aria-label",name);button.title=name;
+  button.dataset.tLabel=name;button.setAttribute("aria-label",tr(name));button.title=tr(name);
   button.setAttribute("aria-pressed",String(ink===color));
   button.addEventListener("click",()=>{
     ink=color;
@@ -55,26 +62,39 @@ function classify(canvas){
 }
 function buildPad(i){
   const outer=document.createElement("div");outer.className="pad";
-  const board=document.createElement("div");board.className="board";board.dataset.label=i===0?"Hier malen":"Falls nötig";
+  const board=document.createElement("div");board.className="board";
   const canvas=document.createElement("canvas");
-  canvas.width=canvas.height=SIZE;canvas.setAttribute("aria-label","Zeichenfeld "+(i+1));canvas.setAttribute("role","img");
+  canvas.width=canvas.height=SIZE;canvas.setAttribute("role","img");
   const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.lineWidth=20;ctx.lineCap=ctx.lineJoin="round";
-  const caption=document.createElement("select");caption.className="caption";caption.setAttribute("aria-label","Ziffer "+(i+1)+" auswählen oder korrigieren");
-  const option=new Option("Leer","");caption.add(option);
+  const caption=document.createElement("select");caption.className="caption";
+  const option=new Option(tr("Leer"),"");caption.add(option);
   for(let n=0;n<10;n++)caption.add(new Option(String(n),String(n)));
   const controls=document.createElement("div");controls.className="pad-tools";
-  function tool(label,name,handler){
+  function tool(label,handler){
     const button=document.createElement("button");button.type="button";button.textContent=label;
-    button.setAttribute("aria-label",name);button.title=name;button.addEventListener("click",handler);controls.append(button);
+    button.addEventListener("click",handler);controls.append(button);
     return button;
   }
-  const back=tool("↶","Letzten Strich in Feld "+(i+1)+" rückgängig machen",()=>{
+  const back=tool("↶",()=>{
     if(pointer!==null||locked||!strokes.length)return;
     strokes.pop();repaint();readDigit();message("");
   });
-  const remove=tool("Löschen","Feld "+(i+1)+" löschen",()=>{clear();message("");});
+  const remove=tool(tr("Löschen"),()=>{clear();message("");});
   board.append(canvas);outer.append(board,caption,controls);pads.append(outer);
-  let pointer=null,strokes=[],locked=false;
+  let pointer=null,strokes=[],locked=false,lowConfidence=false;
+  function labelTool(button,key){
+    const name=tr(key,{n:i+1});button.setAttribute("aria-label",name);button.title=name;
+  }
+  function refreshLabels(){
+    board.dataset.label=tr(i===0?"Hier malen":"Falls nötig");
+    canvas.setAttribute("aria-label",tr("Zeichenfeld {n}",{n:i+1}));
+    caption.setAttribute("aria-label",tr("Ziffer {n} auswählen oder korrigieren",{n:i+1}));
+    labelTool(back,"Letzten Strich in Feld {n} rückgängig machen");
+    labelTool(remove,"Feld {n} löschen");
+    remove.textContent=tr("Löschen");
+    option.text=tr(!caption.value&&strokes.length?"Nicht erkannt":"Leer");
+    caption.title=lowConfidence?tr("Bitte prüfe, ob die Ziffer stimmt."):"";
+  }
   function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*SIZE/r.width,(e.clientY-r.top)*SIZE/r.height];}
   function line(a,b){ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();}
   function dot(p){ctx.beginPath();ctx.arc(...p,10,0,Math.PI*2);ctx.fill();}
@@ -98,9 +118,8 @@ function buildPad(i){
   function readDigit(){
     const detected=strokes.length?classify(canvas):null;
     caption.value=detected?String(detected.digit):"";
-    option.text=!detected&&strokes.length?"Nicht erkannt":"Leer";
-    caption.title=detected&&detected.confidence<.62?"Bitte prüfe, ob die Ziffer stimmt.":"";
-    sync();
+    lowConfidence=!!detected&&detected.confidence<.62;
+    refreshLabels();sync();
   }
   canvas.addEventListener("pointerdown",e=>{
     if(phase!=="draw"||pointer!==null||e.button!==0)return;
@@ -124,14 +143,14 @@ function buildPad(i){
     if(active!==null&&canvas.hasPointerCapture(active))canvas.releasePointerCapture(active);
     strokes=[];repaint();readDigit();
   }
-  sync();
-  return {clear,selected:()=>caption.value,unreadable:()=>pointer!==null||(strokes.length>0&&!caption.value),
+  refreshLabels();sync();
+  return {clear,refreshLabels,selected:()=>caption.value,unreadable:()=>pointer!==null||(strokes.length>0&&!caption.value),
     disable:v=>{locked=v;sync();},visible:v=>{outer.hidden=!v;}};
 }
 const fields=[0,1,2].map(buildPad);
 let activeFields=fields.slice(0,2);
-function message(content,tone=""){
-  feedback.textContent=content;feedback.className="feedback "+tone;
+function message(content,tone="",values={}){
+  out("feedback",content,values);feedback.className="feedback "+tone;
 }
 function drawProgress(){
   progress.replaceChildren(...round.map((_,n)=>{
@@ -144,14 +163,14 @@ function drawProgress(){
 function showTask(){
   const [a,b,op]=round[index];
   $("equation").replaceChildren(document.createTextNode(a+" "+op+" "+b+" = "),Object.assign(document.createElement("b"),{textContent:"?"}));
-  $("counter").textContent="Aufgabe "+(index+1)+" von "+TOTAL;
+  out("counter","Aufgabe {n} von {total}",{n:index+1,total:TOTAL});
   phase="draw";fields.forEach(f=>{f.clear();f.disable(false);});message("");
-  $("submit").textContent="Prüfen";$("clear").disabled=false;drawProgress();
+  out("submit","Prüfen");$("clear").disabled=false;drawProgress();
 }
 let playerName=null, rankedId=null, isTimed=false, starting=false, startedAt=0, finalMs=null, timerFrame=0, boardQuery=0, roundSerial=0, rankSave=null;
 const formatTime=ms=>{
   const n=Math.max(0,Math.floor(ms)), m=Math.floor(n/60000), sec=String(Math.floor(n/1000)%60).padStart(2,"0");
-  return m+":"+sec+","+String(n%1000).padStart(3,"0");
+  return m+":"+sec+(getLanguage()==="en"?".":",")+String(n%1000).padStart(3,"0");
 };
 const pages=location.origin==="https://lost2004i.github.io";
 const transferMode=!pages&&new URLSearchParams(location.search).get("github")==="1";
@@ -177,10 +196,10 @@ async function api(path,data){
 }
 function showPlayer(name){
   playerName=name;$("name-form").hidden=!!name;$("profile-name").hidden=!name;
-  $("profile-name").textContent=name?"✓ Gespeichert als "+name:"";
+  out("profile-name",name?"✓ Gespeichert als {name}":"",{name});
   $("transfer-link").hidden=!pages||!!name;
   $("transfer").hidden=!transferMode||!name;
-  if(transferMode&&!name)$("profile-status").textContent="Kein bestehendes Profil in diesem Browser gefunden.";
+  if(transferMode&&!name)out("profile-status","Kein bestehendes Profil in diesem Browser gefunden.");
 }
 async function loadPlayer(){
   try{
@@ -189,7 +208,7 @@ async function loadPlayer(){
       if(code){
         history.replaceState(null,"",location.pathname+location.search);
         try{const x=await api("github-exchange",{code});savePagesToken(x.token);}
-        catch(err){$("profile-status").textContent=err.message;}
+        catch(err){out("profile-status",errorKey(err));}
       }
     }
     showPlayer((await api("me")).name);
@@ -200,19 +219,19 @@ $("transfer").addEventListener("click",async()=>{
   try{
     const x=await api("github-link",{});
     location.assign("https://lost2004i.github.io/#profil="+encodeURIComponent(x.code));
-  }catch(err){$("profile-status").textContent=err.message;$("transfer").disabled=false;}
+  }catch(err){out("profile-status",errorKey(err));$("transfer").disabled=false;}
 });
 $("name-form").addEventListener("submit",async e=>{
   e.preventDefault(); const input=$("nickname"), button=e.submitter;
-  if(button)button.disabled=true;$("profile-status").textContent="";
+  if(button)button.disabled=true;out("profile-status");
   try{const x=await api("name",{name:input.value});savePagesToken(x.token);showPlayer(x.name);}
-  catch(err){$("profile-status").textContent=err.message;}
+  catch(err){out("profile-status",errorKey(err));}
   finally{if(button)button.disabled=false;}
 });
 async function loadBoard(){
   const q=++boardQuery,mode=$("mode"),level=$("level");
   $("board-category").textContent=mode.selectedOptions[0].textContent+" · "+level.selectedOptions[0].textContent;
-  $("board-list").replaceChildren();$("board-status").textContent="Rangliste wird geladen …";
+  $("board-list").replaceChildren();out("board-status","Rangliste wird geladen …");
   try{
     const {entries}=await api("board?"+new URLSearchParams({mode:mode.value,level:level.value}));
     if(q!==boardQuery)return;
@@ -220,8 +239,8 @@ async function loadBoard(){
       const row=document.createElement("li"), inner=document.createElement("div"), name=document.createElement("span"), time=document.createElement("time");
       name.textContent=entry.name;time.textContent=formatTime(entry.ms);inner.append(name,time);row.append(inner);$("board-list").append(row);
     }
-    $("board-status").textContent=entries.length?"":"Noch keine Bestzeiten in dieser Kategorie.";
-  }catch(err){if(q===boardQuery)$("board-status").textContent=err.message;}
+    out("board-status",entries.length?"":"Noch keine Bestzeiten in dieser Kategorie.");
+  }catch(err){if(q===boardQuery)out("board-status",errorKey(err));}
 }
 function tick(){
   if(!isTimed||finalMs!==null||phase==="menu")return;
@@ -235,20 +254,20 @@ async function start(){
   isTimed=$("timed").checked;rankedId=null;
   $("start").disabled=true;$("restart").disabled=true;$("back-menu").disabled=true;
   $("mode").disabled=$("level").disabled=$("timed").disabled=true;
-  $("start-status").textContent="";
+  out("start-status");
   let tasks;
   try{
     if(isTimed&&playerName){
-      $("start-status").textContent="Ranglistenrunde wird vorbereitet …";
+      out("start-status","Ranglistenrunde wird vorbereitet …");
       try{const r=await api("start",{mode,level});rankedId=r.id;tasks=r.questions;}
-      catch(err){$("start-status").textContent=err.message+" Ohne Timer kannst du trotzdem spielen.";phase="menu";$("game").hidden=true;$("menu").hidden=false;return;}
+      catch(err){out("start-status","{message} {hint}",()=>({message:tr(errorKey(err)),hint:tr("Ohne Timer kannst du trotzdem spielen.")}));phase="menu";$("game").hidden=true;$("menu").hidden=false;return;}
     }
     activeFields=fields.slice(0,LEVELS[level].digits);fields.forEach((f,i)=>f.visible(i<activeFields.length));
     pads.classList.toggle("three",activeFields.length===3);
     ++roundSerial;index=score=0;log=[];rankSave=null;finalMs=null;round=tasks||newRound(mode,level);
     $("score").textContent=0;$("menu").hidden=true;$("game").hidden=false;
     $("finish").hidden=true;$("play").hidden=false;$("timer").hidden=!isTimed;
-    $("timer").textContent="0:00,000";showTask();
+    $("timer").textContent=formatTime(0);showTask();
     $("equation").tabIndex=-1;$("equation").focus({preventScroll:true});
     startedAt=performance.now();cancelAnimationFrame(timerFrame);tick();
   }finally{
@@ -258,32 +277,35 @@ async function start(){
 }
 function goMenu(){
   if(starting)return;
-  if((phase==="draw"||phase==="review")&&index<TOTAL-1&&(log.length||fields.some(f=>f.selected()))&&!window.confirm("Diese Runde beenden und ins Startmenü zurückkehren?"))return;
+  if((phase==="draw"||phase==="review")&&index<TOTAL-1&&(log.length||fields.some(f=>f.selected()))&&!window.confirm(tr("Diese Runde beenden und ins Startmenü zurückkehren?")))return;
   ++roundSerial;phase="menu";cancelAnimationFrame(timerFrame);$("game").hidden=true;$("menu").hidden=false;
-  $("start-status").textContent="";loadBoard();$("mode").focus();
+  out("start-status");loadBoard();$("mode").focus();
 }
 function stopTime(){
   if(!isTimed)return;
   finalMs=performance.now()-startedAt;cancelAnimationFrame(timerFrame);
   $("timer").textContent=formatTime(finalMs);
   if(rankedId&&score===TOTAL){
-    rankSave=api("finish",{id:rankedId,answers:log.map(row=>Number(row.value))}).then(data=>({data}),err=>({error:err.message}));
+    rankSave=api("finish",{id:rankedId,answers:log.map(row=>Number(row.value))}).then(data=>({data}),err=>({error:errorKey(err)}));
   }
 }
-async function end(){
-  phase="finish";$("play").hidden=true;$("finish").hidden=false;$("counter").textContent="10 von 10 geschafft";
-  $("result").textContent=score+" von "+TOTAL+" richtig.";
-  $("time-result").hidden=!isTimed;$("rank-result").hidden=!isTimed;
-  $("time-result").textContent=isTimed?"Deine Zeit: "+formatTime(finalMs):"";
-  $("rank-result").textContent=!isTimed?"":score!==TOTAL?"Für die Rangliste brauchst du 10 richtige Antworten.":!rankedId?"Diese Zeit ist nur für dich. Mit gespeichertem Namen spielst du um einen Ranglisteneintrag.":"Ranglistenzeit wird geprüft …";
+function showAnswers(){
   $("answers").replaceChildren(...round.map(([a,b,op,n],i)=>{
-    const li=document.createElement("li");li.textContent=a+" "+op+" "+b+" = "+n+(log[i].right?" ✓":" · Deine Antwort: "+log[i].value);return li;
+    const li=document.createElement("li");li.textContent=a+" "+op+" "+b+" = "+n+(log[i].right?" ✓":" · "+tr("Deine Antwort: {answer}",{answer:log[i].value}));return li;
   }));
+}
+async function end(){
+  phase="finish";$("play").hidden=true;$("finish").hidden=false;out("counter","10 von 10 geschafft");
+  out("result","{score} von {total} richtig.",{score,total:TOTAL});
+  $("time-result").hidden=!isTimed;$("rank-result").hidden=!isTimed;
+  out("time-result",isTimed?"Deine Zeit: {time}":"",()=>({time:formatTime(finalMs)}));
+  out("rank-result",!isTimed?"":score!==TOTAL?"Für die Rangliste brauchst du 10 richtige Antworten.":!rankedId?"Diese Zeit ist nur für dich. Mit gespeichertem Namen spielst du um einen Ranglisteneintrag.":"Ranglistenzeit wird geprüft …");
+  showAnswers();
   $("review").open=false;$("restart").focus();
   if(rankSave){
     const stamp=roundSerial,{data,error}=await rankSave;
     if(stamp!==roundSerial)return;
-    $("rank-result").textContent=error||("Offizielle Zeit: "+formatTime(data.ms)+(data.best?" · Neue Bestzeit!":" · Deine bisherige Bestzeit bleibt stehen."));
+    if(error)out("rank-result",error);else out("rank-result","{time} · {result}",()=>({time:tr("Offizielle Zeit: {time}",{time:formatTime(data.ms)}),result:tr(data.best?"Neue Bestzeit!":"Deine bisherige Bestzeit bleibt stehen.")}));
   }
 }
 function submit(){
@@ -301,9 +323,9 @@ function submit(){
   if(digits.slice(0,digits.findLastIndex(Boolean)).includes("")){message("Beginne links und lass kein Feld dazwischen frei.","bad");return;}
   const correct=round[index][3],right=Number(shown)===correct;
   log.push({right,value:shown});score+=Number(right);if(index===TOTAL-1)stopTime();$("score").textContent=score;drawProgress();
-  message(right?"Richtig! +1 Punkt":"Diesmal nicht. Die Lösung ist "+correct+".",right?"good":"bad");
+  message(right?"Richtig! +1 Punkt":"Diesmal nicht. Die Lösung ist {answer}.",right?"good":"bad",{answer:correct});
   phase="review";fields.forEach(f=>f.disable(true));$("clear").disabled=true;
-  $("submit").textContent=index===TOTAL-1?"Ergebnis":"Weiter";
+  out("submit",index===TOTAL-1?"Ergebnis":"Weiter");
 }
 $("submit").addEventListener("click",submit);
 $("clear").addEventListener("click",()=>{fields.forEach(f=>f.clear());message("");});
@@ -312,4 +334,15 @@ $("start").addEventListener("click",start);
 $("back-menu").addEventListener("click",goMenu);
 $("mode").addEventListener("change",loadBoard);
 $("level").addEventListener("change",loadBoard);
-loadPlayer();loadBoard();
+function applyLanguage(){
+  localize();
+  $("language").value=getLanguage();
+  fields.forEach(f=>f.refreshLabels());
+  $("palette").querySelectorAll(".swatch").forEach(s=>s.title=tr(s.dataset.tLabel));
+  dynamicTexts.forEach((render,element)=>{element.textContent=render();});
+  if(phase==="finish")showAnswers();
+  if(finalMs!==null)$("timer").textContent=formatTime(finalMs);
+  if(phase==="menu")loadBoard();
+}
+$("language").addEventListener("change",()=>{setLanguage($("language").value);applyLanguage();});
+applyLanguage();loadPlayer();

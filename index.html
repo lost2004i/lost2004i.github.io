@@ -1,57 +1,58 @@
 <!doctype html>
 <html lang="de">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#16132c"><meta name="description" content="Kopfrechnen trifft Kritzelspaß. Zeichne deine Antwort mit Finger oder Maus."><title>Kritzel-Mathe</title><link rel="stylesheet" href="style.css"><script defer src="model.js"></script><script type="module" src="game.js"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#16132c"><meta name="description" data-t-content="Kopfrechnen trifft Kritzelspaß. Zeichne deine Antwort mit Finger oder Maus." content="Kopfrechnen trifft Kritzelspaß. Zeichne deine Antwort mit Finger oder Maus."><title>Kritzel-Mathe</title><link rel="stylesheet" href="style.css?v=lang1"><script defer src="model.js"></script><script type="module" src="game.js?v=lang1"></script></head>
 <body>
 <main class="shell">
-<header class="mast"><div class="brand"><div class="logo" aria-hidden="true">✎</div><div><h1>Kritzel-Mathe<span>.</span></h1><p>Rechnen. Kritzeln. Punkten.</p></div></div><div class="score" aria-label="Punktestand"><span aria-hidden="true">★</span> <b id="score">0</b> <span class="score-label">Punkte</span></div></header>
+<header class="mast"><div class="brand"><div class="logo" aria-hidden="true">✎</div><div><h1>Kritzel-Mathe<span>.</span></h1><p data-t="Rechnen. Kritzeln. Punkten.">Rechnen. Kritzeln. Punkten.</p></div></div><div class="score" aria-label="Punktestand" data-t-label="Punktestand"><span aria-hidden="true">★</span> <b id="score">0</b> <span class="score-label" data-t="Punkte">Punkte</span></div></header>
+<div class="language-bar"><label for="language" data-t="Sprache">Sprache</label><select id="language"><option value="de" lang="de">Deutsch</option><option value="en" lang="en">English</option></select></div>
 <section class="game menu" id="menu" aria-labelledby="menu-title">
-<div class="eyebrow">Rechnen · Zeichnen · Spielen</div>
-<h2 id="menu-title">Bereit zum Kritzeln?</h2>
-<p class="intro">Löse zehn Aufgaben und zeichne die Antworten direkt auf dem Bildschirm.</p>
+<div class="eyebrow" data-t="Rechnen · Zeichnen · Spielen">Rechnen · Zeichnen · Spielen</div>
+<h2 id="menu-title" data-t="Bereit zum Kritzeln?">Bereit zum Kritzeln?</h2>
+<p class="intro" data-t="Löse zehn Aufgaben und zeichne die Antworten direkt auf dem Bildschirm.">Löse zehn Aufgaben und zeichne die Antworten direkt auf dem Bildschirm.</p>
 <div class="menu-settings">
-<label>Rechenmodus<select id="mode"><option value="basic">Plus &amp; Minus</option><option value="times">Mal &amp; Geteilt</option><option value="mixed">Gemischt</option></select></label>
-<label>Schwierigkeit<select id="level"><option value="easy">Leicht</option><option value="medium">Mittel</option><option value="hard">Schwer</option></select></label>
+<label><span data-t="Rechenmodus">Rechenmodus</span><select id="mode"><option value="basic" data-t="Plus &amp; Minus">Plus &amp; Minus</option><option value="times" data-t="Mal &amp; Geteilt">Mal &amp; Geteilt</option><option value="mixed" data-t="Gemischt">Gemischt</option></select></label>
+<label><span data-t="Schwierigkeit">Schwierigkeit</span><select id="level"><option value="easy" data-t="Leicht">Leicht</option><option value="medium" data-t="Mittel">Mittel</option><option value="hard" data-t="Schwer">Schwer</option></select></label>
 </div>
-<label class="toggle"><input id="timed" type="checkbox"><span><strong>Mit Timer spielen</strong><small>Die Zeit läuft bis zur letzten abgegebenen Antwort.</small></span></label>
+<label class="toggle"><input id="timed" type="checkbox"><span><strong data-t="Mit Timer spielen">Mit Timer spielen</strong><small data-t="Die Zeit läuft bis zur letzten abgegebenen Antwort.">Die Zeit läuft bis zur letzten abgegebenen Antwort.</small></span></label>
 <div class="profile">
 <form id="name-form" class="name-form">
-<label for="nickname">Spielername für die Rangliste</label>
-<div class="name-entry"><input id="nickname" minlength="3" maxlength="20" placeholder="z. B. Zahlenfuchs" autocomplete="off" autocapitalize="off" spellcheck="false" required><button class="secondary" type="submit">Speichern</button></div>
-<p class="note">3–20 Zeichen: A–Z, Zahlen, _ oder -. Der Name bleibt in diesem Browser gespeichert und erscheint bei einem Ranglisteneintrag.</p>
+<label for="nickname" data-t="Spielername für die Rangliste">Spielername für die Rangliste</label>
+<div class="name-entry"><input id="nickname" minlength="3" maxlength="20" placeholder="z. B. Zahlenfuchs" data-t-placeholder="z. B. Zahlenfuchs" autocomplete="off" autocapitalize="off" spellcheck="false" required><button class="secondary" type="submit" data-t="Speichern">Speichern</button></div>
+<p class="note" data-t="3–20 Zeichen: A–Z, Zahlen, _ oder -. Der Name bleibt in diesem Browser gespeichert und erscheint bei einem Ranglisteneintrag.">3–20 Zeichen: A–Z, Zahlen, _ oder -. Der Name bleibt in diesem Browser gespeichert und erscheint bei einem Ranglisteneintrag.</p>
 </form>
-<p class="note"><a id="transfer-link" href="https://kritzel-mathe.lost2004i.chatgpt.site/?github=1" hidden>Vorhandenen Spielernamen übernehmen</a></p>
-<button class="secondary" id="transfer" type="button" hidden>Profil für GitHub Pages übernehmen</button>
+<p class="note"><a id="transfer-link" href="https://kritzel-mathe.lost2004i.chatgpt.site/?github=1" hidden data-t="Vorhandenen Spielernamen übernehmen">Vorhandenen Spielernamen übernehmen</a></p>
+<button class="secondary" id="transfer" type="button" hidden data-t="Profil für GitHub Pages übernehmen">Profil für GitHub Pages übernehmen</button>
 <p id="profile-name" class="profile-name" hidden></p>
 <p id="profile-status" aria-live="polite" class="note"></p>
 </div>
-<div class="actions menu-actions"><button id="start" class="primary" type="button">Runde starten</button></div>
+<div class="actions menu-actions"><button id="start" class="primary" type="button" data-t="Runde starten">Runde starten</button></div>
 <p id="start-status" class="note centered" aria-live="polite"></p>
 <div class="leaderboard" aria-labelledby="board-title">
-<h3 id="board-title">Rangliste <span>Top 20</span></h3>
+<h3 id="board-title"><span class="rank-heading" data-t="Rangliste">Rangliste</span> <span>Top 20</span></h3>
 <p id="board-category" class="note"></p>
 <ol id="board-list" class="board-list"></ol>
 <p id="board-status" class="note" aria-live="polite"></p>
-<p class="note">Nur Runden mit Timer und 10 richtigen Antworten zählen. Pro Name und Kategorie zählt die Bestzeit.</p>
+<p class="note" data-t="Nur Runden mit Timer und 10 richtigen Antworten zählen. Pro Name und Kategorie zählt die Bestzeit.">Nur Runden mit Timer und 10 richtigen Antworten zählen. Pro Name und Kategorie zählt die Bestzeit.</p>
 </div>
 </section>
-<section class="game" id="game" aria-label="Spiel" hidden>
-<div class="topline"><button id="back-menu" class="secondary compact" type="button">Startmenü</button><span id="counter">Aufgabe 1 von 10</span><time id="timer" class="timer" aria-label="Spielzeit" hidden></time></div>
+<section class="game" id="game" aria-label="Spiel" data-t-label="Spiel" hidden>
+<div class="topline"><button id="back-menu" class="secondary compact" type="button" data-t="Startmenü">Startmenü</button><span id="counter" data-t="Aufgabe 1 von 10">Aufgabe 1 von 10</span><time id="timer" class="timer" aria-label="Spielzeit" data-t-label="Spielzeit" hidden></time></div>
 <div class="progress" id="progress" aria-hidden="true"></div>
 <div id="play">
 <div class="equation" id="equation" role="heading" aria-level="2">6 + 7 = ?</div>
-<p class="instruction">Male deine Antwort. Eine Ziffer pro Feld.</p>
-<div id="palette" class="palette" role="group" aria-label="Zeichenfarbe"><span>Farbe</span></div>
+<p class="instruction" data-t="Male deine Antwort. Eine Ziffer pro Feld.">Male deine Antwort. Eine Ziffer pro Feld.</p>
+<div id="palette" class="palette" role="group" aria-label="Zeichenfarbe" data-t-label="Zeichenfarbe"><span data-t="Farbe">Farbe</span></div>
 <div id="pads" class="pads"></div>
 <div id="feedback" class="feedback" aria-live="polite"></div>
-<div class="actions"><button id="clear" class="secondary" type="button">Alles löschen</button><button id="submit" class="primary" type="button">Prüfen</button></div>
-<p class="hint" id="hint">Mit Finger oder Maus malen. Erkannte Ziffern kannst du unten korrigieren.</p>
+<div class="actions"><button id="clear" class="secondary" type="button" data-t="Alles löschen">Alles löschen</button><button id="submit" class="primary" type="button" data-t="Prüfen">Prüfen</button></div>
+<p class="hint" id="hint" data-t="Mit Finger oder Maus malen. Erkannte Ziffern kannst du unten korrigieren.">Mit Finger oder Maus malen. Erkannte Ziffern kannst du unten korrigieren.</p>
 </div>
 <div id="finish" class="finish" hidden>
-<span class="finish-star" aria-hidden="true">★</span><h2>Runde geschafft!</h2><p id="result"></p><p id="time-result" class="time-result" hidden></p><p id="rank-result" class="note" aria-live="polite" hidden></p>
-<button id="restart" class="primary" type="button">Nochmal spielen</button>
-<details id="review"><summary>Antworten ansehen</summary><ul id="answers"></ul></details>
+<span class="finish-star" aria-hidden="true">★</span><h2 data-t="Runde geschafft!">Runde geschafft!</h2><p id="result"></p><p id="time-result" class="time-result" hidden></p><p id="rank-result" class="note" aria-live="polite" hidden></p>
+<button id="restart" class="primary" type="button" data-t="Nochmal spielen">Nochmal spielen</button>
+<details id="review"><summary data-t="Antworten ansehen">Antworten ansehen</summary><ul id="answers"></ul></details>
 </div>
 </section>
-<footer>Für eine Person · Deine Zeichnung bleibt auf deinem Gerät</footer>
+<footer data-t="Für eine Person · Deine Zeichnung bleibt auf deinem Gerät">Für eine Person · Deine Zeichnung bleibt auf deinem Gerät</footer>
 </main>
 </body></html>
