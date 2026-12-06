@@ -42,6 +42,13 @@ try{
   if(saved==="en"||saved==="de")language=saved;
   else if((navigator.language||"").toLowerCase().startsWith("en"))language="en";
 }catch{}
+const languageUrl=new URL(location.href);
+const requested=languageUrl.searchParams.get("lang");
+if(requested==="de"||requested==="en"){
+  setLanguage(requested);
+  languageUrl.searchParams.delete("lang");
+  history.replaceState(null,"",languageUrl.pathname+languageUrl.search+languageUrl.hash);
+}
 export function getLanguage(){return language;}
 export function setLanguage(next){
   language=next==="en"?"en":"de";

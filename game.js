@@ -1,4 +1,4 @@
-import {getLanguage,setLanguage,tr,localize} from "./language.js?v=lang1";
+import {getLanguage,setLanguage,tr,localize} from "./language.js?v=lang2";
 import {TOTAL,LEVELS,newRound} from "./round.js";
 "use strict";
 const $=id=>document.getElementById(id);
@@ -206,7 +206,9 @@ async function loadPlayer(){
     if(pages){
       const params=new URLSearchParams(location.hash.slice(1)),code=params.get("profil");
       if(code){
-        history.replaceState(null,"",location.pathname+location.search);
+        const clean=new URL(location.href);
+        clean.hash="";clean.searchParams.delete("lang");
+        history.replaceState(null,"",clean.pathname+clean.search);
         try{const x=await api("github-exchange",{code});savePagesToken(x.token);}
         catch(err){out("profile-status",errorKey(err));}
       }
@@ -218,7 +220,7 @@ $("transfer").addEventListener("click",async()=>{
   $("transfer").disabled=true;
   try{
     const x=await api("github-link",{});
-    location.assign("https://lost2004i.github.io/#profil="+encodeURIComponent(x.code));
+    location.assign("https://lost2004i.github.io/?lang="+getLanguage()+"#profil="+encodeURIComponent(x.code));
   }catch(err){out("profile-status",errorKey(err));$("transfer").disabled=false;}
 });
 $("name-form").addEventListener("submit",async e=>{
@@ -337,6 +339,7 @@ $("level").addEventListener("change",loadBoard);
 function applyLanguage(){
   localize();
   $("language").value=getLanguage();
+  $("transfer-link").href="https://kritzel-mathe.lost2004i.chatgpt.site/?github=1&lang="+getLanguage();
   fields.forEach(f=>f.refreshLabels());
   $("palette").querySelectorAll(".swatch").forEach(s=>s.title=tr(s.dataset.tLabel));
   dynamicTexts.forEach((render,element)=>{element.textContent=render();});
