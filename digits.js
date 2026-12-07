@@ -1,8 +1,7 @@
-// When a 3 competes with a 6 or 9, look for a single closed loop and a long
-// stem on the opposite side. Use the higher-resolution ink mask: the tiny
+// Use enclosed areas to distinguish 2 from 8 and 3 from 6 or 9. Use the higher-resolution ink mask: the tiny
 // bitmap sent to the neural model can lose a loop only a few pixels wide.
 export function refineLoopDigit(ink,size,best,scores){
-  if(best!==3&&!(best===6&&scores[6]-scores[3]<=3))return best;
+  if(best!==2&&best!==3&&!(best===6&&scores[6]-scores[3]<=3))return best;
   const seen=new Uint8Array(ink.length);
   const queue=new Int32Array(ink.length);
   let minX=size,minY=size,maxX=-1,maxY=-1;
@@ -30,8 +29,18 @@ export function refineLoopDigit(ink,size,best,scores){
     }
     if(!edge&&end>=Math.max(3,.009*width*height)&&right>left&&bottom>top){
       holes.push({x:sumX/end,y:sumY/end,top,bottom,area:end});
-      if(holes.length>1)return best;
+      if(holes.length>(best===2?2:1))return best;
     }
+  }
+  if(best===2){
+    if(holes.length!==2)return best;
+    const [upper,lower]=holes.sort((a,b)=>a.y-b.y);
+    // A handwritten 2 has an open curve and foot, not two stacked
+    // enclosed areas. Ignore tiny loops and nearly side-by-side holes.
+    const minArea=Math.max(4,.019*width*height);
+    return upper.area>=minArea&&lower.area>=minArea&&Math.min(upper.area,lower.area)>=.30*Math.max(upper.area,lower.area)&&upper.bottom<lower.top&&
+      (upper.y-minY)/height<.48&&(lower.y-minY)/height>.52&&
+      lower.y-upper.y>=.26*height&&Math.abs(upper.x-lower.x)<=.44*width?8:best;
   }
   if(best===6){
     if(holes.length)return best;

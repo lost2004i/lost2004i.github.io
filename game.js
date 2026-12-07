@@ -1,5 +1,5 @@
 import {getLanguage,setLanguage,tr,localize} from "./language.js?v=lang2";
-import {refineLoopDigit} from "./digits.js?v=ink2";
+import {refineLoopDigit} from "./digits.js?v=ink3";
 import {TOTAL,LEVELS,newRound} from "./round.js";
 "use strict";
 const $=id=>document.getElementById(id);
@@ -58,7 +58,7 @@ function classify(canvas){
   }
   let best=0;
   for(let i=1;i<10;i++)if(v[i]>v[best])best=i;
-  if(best===3||(best===6&&v[6]-v[3]<=3)){
+  if(best===2||best===3||(best===6&&v[6]-v[3]<=3)){
     const size=48,mask=document.createElement("canvas");mask.width=mask.height=size;
     const context=mask.getContext("2d",{willReadFrequently:true}),scale=44/Math.max(w,h);
     context.drawImage(canvas,left,top,w,h,(size-w*scale)/2,(size-h*scale)/2,w*scale,h*scale);
