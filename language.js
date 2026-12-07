@@ -15,7 +15,7 @@ const en={
   "Runde geschafft!":"Round complete!","Nochmal spielen":"Play again","Antworten ansehen":"Review answers","Für eine Person · Deine Zeichnung bleibt auf deinem Gerät":"Single player · Your drawings stay on your device",
   "Tinte":"Ink","Blau":"Blue","Pink":"Pink","Grün":"Green","Orange":"Orange","Hier malen":"Draw here","Falls nötig":"If needed","Zeichenfeld {n}":"Drawing box {n}",
   "Ziffer {n} auswählen oder korrigieren":"Select or correct digit {n}","Leer":"Empty","Nicht erkannt":"Not recognized","Letzten Strich in Feld {n} rückgängig machen":"Undo last stroke in box {n}",
-  "Löschen":"Clear","Feld {n} löschen":"Clear box {n}","Bitte prüfe, ob die Ziffer stimmt.":"Double-check the detected digit.",
+  "Löschen":"Clear","Feld {n} löschen":"Clear box {n}","{digit} erkannt. Prüfen?":"Read as {digit}. Check?",
   "Die Rangliste ist gerade nicht erreichbar.":"The leaderboard is unavailable right now.","Die Online-Rangliste ist gerade nicht verfügbar.":"The online leaderboard is unavailable right now.",
   "✓ Gespeichert als {name}":"✓ Saved as {name}","Kein bestehendes Profil in diesem Browser gefunden.":"No existing profile was found in this browser.",
   "Rangliste wird geladen …":"Loading the leaderboard…","Noch keine Bestzeiten in dieser Kategorie.":"No times in this category yet.","Ranglistenrunde wird vorbereitet …":"Getting your ranked round ready…",

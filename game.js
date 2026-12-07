@@ -1,5 +1,5 @@
-import {getLanguage,setLanguage,tr,localize} from "./language.js?v=lang2";
-import {refineLoopDigit} from "./digits.js?v=ink3";
+import {getLanguage,setLanguage,tr,localize} from "./language.js?v=ink4";
+import {refineLoopDigit,checkOpenNine} from "./digits.js?v=ink4";
 import {TOTAL,LEVELS,newRound} from "./round.js";
 "use strict";
 const $=id=>document.getElementById(id);
@@ -58,16 +58,23 @@ function classify(canvas){
   }
   let best=0;
   for(let i=1;i<10;i++)if(v[i]>v[best])best=i;
+  let check=false;
   if(best===2||best===3||(best===6&&v[6]-v[3]<=3)){
     const size=48,mask=document.createElement("canvas");mask.width=mask.height=size;
     const context=mask.getContext("2d",{willReadFrequently:true}),scale=44/Math.max(w,h);
     context.drawImage(canvas,left,top,w,h,(size-w*scale)/2,(size-h*scale)/2,w*scale,h*scale);
     const pixels=context.getImageData(0,0,size,size).data;
-    const candidate=refineLoopDigit(Float32Array.from({length:size*size},(_,i)=>pixels[4*i+3]/255),size,best,v);
+    const maskInk=Float32Array.from({length:size*size},(_,i)=>pixels[4*i+3]/255);
+    const candidate=refineLoopDigit(maskInk,size,best,v);
     if(candidate!==best)return {digit:candidate,confidence:.6};
+    if(best===3){
+      const evidence=checkOpenNine(maskInk,size,v);
+      if(evidence===2)return {digit:9,confidence:.6};
+      check=evidence===1||v[3]-v[9]<1.4;
+    }
   }
   const confidence=1/v.reduce((s,n)=>s+Math.exp(n-v[best]),0);
-  return {digit:best,confidence};
+  return {digit:best,confidence,check};
 }
 function buildPad(i){
   const outer=document.createElement("div");outer.className="pad";
@@ -78,6 +85,8 @@ function buildPad(i){
   const caption=document.createElement("select");caption.className="caption";
   const option=new Option(tr("Leer"),"");caption.add(option);
   for(let n=0;n<10;n++)caption.add(new Option(String(n),String(n)));
+  const digitStatus=document.createElement("div");digitStatus.className="digit-status";
+  digitStatus.id=`digit-status-${i}`;digitStatus.setAttribute("role","status");
   const controls=document.createElement("div");controls.className="pad-tools";
   function tool(label,handler){
     const button=document.createElement("button");button.type="button";button.textContent=label;
@@ -89,7 +98,7 @@ function buildPad(i){
     strokes.pop();repaint();readDigit();message("");
   });
   const remove=tool(tr("Löschen"),()=>{clear();message("");});
-  board.append(canvas);outer.append(board,caption,controls);pads.append(outer);
+  board.append(canvas);outer.append(board,caption,controls,digitStatus);pads.append(outer);
   let pointer=null,strokes=[],locked=false,lowConfidence=false;
   function labelTool(button,key){
     const name=tr(key,{n:i+1});button.setAttribute("aria-label",name);button.title=name;
@@ -102,7 +111,11 @@ function buildPad(i){
     labelTool(remove,"Feld {n} löschen");
     remove.textContent=tr("Löschen");
     option.text=tr(!caption.value&&strokes.length?"Nicht erkannt":"Leer");
-    caption.title=lowConfidence?tr("Bitte prüfe, ob die Ziffer stimmt."):"";
+    caption.classList.toggle("needs-check",lowConfidence);
+    if(lowConfidence)caption.setAttribute("aria-describedby",digitStatus.id);
+    else caption.removeAttribute("aria-describedby");
+    const hint=lowConfidence&&caption.value?tr("{digit} erkannt. Prüfen?",{digit:caption.value}):"";
+    if(digitStatus.textContent!==hint)digitStatus.textContent=hint;
   }
   function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*SIZE/r.width,(e.clientY-r.top)*SIZE/r.height];}
   function line(a,b){ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();}
@@ -127,7 +140,7 @@ function buildPad(i){
   function readDigit(){
     const detected=strokes.length?classify(canvas):null;
     caption.value=detected?String(detected.digit):"";
-    lowConfidence=!!detected&&detected.confidence<.62;
+    lowConfidence=!!detected&&(detected.confidence<.62||detected.check);
     refreshLabels();sync();
   }
   canvas.addEventListener("pointerdown",e=>{
@@ -146,7 +159,7 @@ function buildPad(i){
     if(e.type==="pointerup")extend(point(e));pointer=null;readDigit();
   }
   for(const name of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(name,close);
-  caption.addEventListener("change",()=>{if(caption.value==="")clear();else sync();message("");});
+  caption.addEventListener("change",()=>{if(caption.value==="")clear();else{lowConfidence=false;refreshLabels();sync();}message("");});
   function clear(){
     const active=pointer;pointer=null;
     if(active!==null&&canvas.hasPointerCapture(active))canvas.releasePointerCapture(active);
