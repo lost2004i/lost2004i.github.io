@@ -29,7 +29,7 @@ export function refineLoopDigit(ink,size,best,scores){
       if(y<size-1)add(p+size);else edge=true;
     }
     if(!edge&&end>=Math.max(3,.009*width*height)&&right>left&&bottom>top){
-      holes.push({x:sumX/end,y:sumY/end,top,bottom});
+      holes.push({x:sumX/end,y:sumY/end,top,bottom,area:end});
       if(holes.length>1)return best;
     }
   }
@@ -51,7 +51,7 @@ export function refineLoopDigit(ink,size,best,scores){
   const hole=holes[0], row=(hole.y-minY)/height;
   const digit=row<=.37&&maxY-hole.bottom>=.44*height?9:
     row>=.61&&hole.top-minY>=.38*height?6:best;
-  if(digit===best||scores[best]-scores[digit]>9)return best;
+  if(digit===best)return best;
 
   // A 9 runs down the right of its loop; a 6 rises on the left.
   let stem=0,matching=0;
@@ -63,5 +63,9 @@ export function refineLoopDigit(ink,size,best,scores){
       if(digit===9?x>=hole.x:x<=hole.x)matching++;
     }
   }
-  return stem&&matching/stem>=.78?digit:best;
+  const agreement=stem?matching/stem:0;
+  // A clearly closed upper loop with a right-side stem is stronger
+  // evidence than a confident 3 from the downsampled neural input.
+  const strongNine=digit===9&&hole.area>=.025*width*height&&agreement>=.86;
+  return agreement>=.78&&(scores[best]-scores[digit]<=9||strongNine)?digit:best;
 }

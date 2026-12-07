@@ -1,5 +1,5 @@
 import {getLanguage,setLanguage,tr,localize} from "./language.js?v=lang2";
-import {refineLoopDigit} from "./digits.js?v=ink1";
+import {refineLoopDigit} from "./digits.js?v=ink2";
 import {TOTAL,LEVELS,newRound} from "./round.js";
 "use strict";
 const $=id=>document.getElementById(id);
